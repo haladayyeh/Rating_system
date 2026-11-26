@@ -17,7 +17,6 @@ export const BADGE_ICONS = [
 export const NICK_MIN = 2;
 export const NICK_MAX = 20;
 
-// The little pixel badge shown next to someone's name. Renders nothing without a nickname.
 export default function NameBadge({ nickname, icon, size = "md" }) {
   if (!nickname) return null;
   return (
@@ -28,7 +27,6 @@ export default function NameBadge({ nickname, icon, size = "md" }) {
   );
 }
 
-// Dialog to set / change / remove your own badge
 export function BadgeEditor({ onClose }) {
   const { user, updateUser } = useAuth();
   const toast = useToast();

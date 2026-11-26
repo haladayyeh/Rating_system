@@ -15,37 +15,31 @@ const {
   loginLimiter, ratingLimiter, apiLimiter, securityHeaders, checkSecrets,
 } = require("./middleware/security");
 
-// إذا الأسرار ناقصة أو ضعيفة، السيرفر ما بيشتغل أصلاً
 checkSecrets();
 
 const app = express();
-app.disable("x-powered-by");   // ما نحكي لأي حدا إنه السيرفر Express
-app.set("trust proxy", 1);     // على Render: عشان نعرف الـ IP الحقيقي للمستخدم
+app.disable("x-powered-by");
+app.set("trust proxy", 1);  // IP المستخدم الحقيقي ورا Render
 
-// CORS: إذا حطينا CORS_ORIGIN بالـ .env (مثلاً رابط الفرونت)، بس هو بيقدر يحكي مع الـ API
 const allowed = (process.env.CORS_ORIGIN || "").split(",").map((o) => o.trim()).filter(Boolean);
 app.use(cors(allowed.length ? { origin: allowed } : {}));
 
 app.use(securityHeaders);
-app.use(express.json({ limit: "10kb" })); // ما نقبل طلبات ضخمة
+app.use(express.json({ limit: "10kb" }));
 
-// حدود عدد الطلبات
 app.use("/api", apiLimiter);
 app.use("/api/auth/login", loginLimiter);
 app.post("/api/ratings", ratingLimiter);
 
-// الفرونت اند (React): بعد "npm run build" بنخدّم الملفات من Frontend/dist
-// إذا لسا ما انبنى، بنرجع للصفحة التجريبية القديمة بـ public
+// Frontend/dist إذا انبنى، وإلا public القديم
 const frontendDist = path.join(__dirname, "..", "..", "Frontend", "dist");
 const hasFrontend = fs.existsSync(path.join(frontendDist, "index.html"));
 app.use(express.static(hasFrontend ? frontendDist : path.join(__dirname, "..", "public")));
 
-// للتأكد إن السيرفر شغال
 app.get("/hello", (req, res) => {
   res.json({ message: "السيرفر شغال!" });
 });
 
-// للتأكد إن السيرفر شايف الداتابيس
 app.get("/api/health/db", async (req, res) => {
   try {
     const users = await db.query("SELECT COUNT(*) FROM users");
@@ -60,28 +54,21 @@ app.get("/api/health/db", async (req, res) => {
   }
 });
 
-// روابط تسجيل الدخول: /api/auth/login و /api/auth/me
 app.use("/api/auth", authRoutes);
 
-// روابط كشف الغش: /api/staff/abuse/... (لازم تكون قبل روابط الستاف)
+// لازم تكون قبل /api/staff
 app.use("/api/staff/abuse", abuseRoutes);
 
-// روابط الستاف: /api/staff/...
 app.use("/api/staff", staffRoutes);
 
-// لوحة Top students: /api/staff/leaderboard و /api/leaderboard
 app.use("/api", leaderboardRoutes);
 
-// شارة اللقب: /api/me/nickname (طالب أو ستاف)
 app.use("/api", profileRoutes);
 
-// روابط الطالب: /api/me/rating و /api/ratings ...
 app.use("/api", studentRoutes);
 
-// أي رابط /api مش موجود → 404 JSON (مش صفحة HTML)
 app.use("/api", (req, res) => res.status(404).json({ error: "Not found" }));
 
-// روابط الفرونت (زي /rate أو /staff/abuse): React Router هو اللي بيتعامل معها
 if (hasFrontend) {
   app.use((req, res, next) => {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
@@ -89,9 +76,7 @@ if (hasFrontend) {
   });
 }
 
-// لو صار أي خطأ مش متوقع، بنرجّع رسالة بدل ما السيرفر يوقع
 app.use((err, req, res, next) => {
-  // JSON غلط أو طلب ضخم: هاد غلط من الطلب، مش من السيرفر
   if (err.type === "entity.parse.failed") return res.status(400).json({ error: "Invalid JSON" });
   if (err.type === "entity.too.large") return res.status(413).json({ error: "Request is too large" });
   console.error(err);
@@ -100,7 +85,6 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 3000;
 
-// أول إشي بنحدّث الداتابيس (لو في أعمدة جديدة)، وبعدين بنشغّل السيرفر
 migrate()
   .then(() => {
     const server = app.listen(PORT, () => console.log(`Server on http://localhost:${PORT}`));

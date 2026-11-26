@@ -1,7 +1,4 @@
-// بيعبّي الداتابيس ببيانات تجريبية: ستاف، طلاب، labels، وفترة تصويت
-// شغّله بـ:  npm run seed
-// ⚠️ بيمسح كل البيانات القديمة قبل ما يعبّي من جديد
-// هادا فيه البيانات التجريبية الي حطيناها للجداول 
+// npm run seed (بيمسح كل البيانات القديمة)
 require("../src/config");
 const bcrypt = require("bcryptjs");
 const db = require("../src/db");
@@ -17,7 +14,7 @@ const STUDENTS = [
   ["ratieh", "Raghad Atieh"]
 ];
 
-// [الاسم, النجوم المسموحة, النوع] - من الدوكيومنت
+// [name, allowed stars, type]
 const LABELS = [
   ["Helpful", [2, 3], "POSITIVE"],
   ["Good teammate", [2, 3], "POSITIVE"],
@@ -46,7 +43,7 @@ async function main() {
   await db.query(`TRUNCATE audit_logs, abuse_cases, vote_attempts, rating_labels,
                   ratings, labels, voting_windows, users CASCADE`);
 
-  // كل الحسابات التجريبية إلها نفس الباسورد: 123456
+  // الباسورد للكل: 123456
   const hash = await bcrypt.hash("123456", 10);
 
   console.log("Creating staff...");

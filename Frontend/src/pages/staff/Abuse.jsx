@@ -10,14 +10,13 @@ import PixelIcon from "../../components/PixelIcon";
 import { Badge, Empty, ErrorBox, Modal, PageHeader, Spinner, Tabs } from "../../components/ui";
 import LabelIcon from "../../components/LabelIcon";
 
-// One pixel icon per kind of abuse
 const TYPE_ICON = {
-  BULK: "envelope",          // a pile of votes dumped at once
-  REPEATED: "key-silver",    // trying the lock again and again
-  GROUP: "helmet",           // a coordinated squad
-  REVENGE: "sword",          // retaliation
-  FRIENDS_BOOST: "potion-teal", // an unfair power-up
-  TOO_FAST: "fire",          // blazing through votes
+  BULK: "envelope",
+  REPEATED: "key-silver",
+  GROUP: "helmet",
+  REVENGE: "sword",
+  FRIENDS_BOOST: "potion-teal",
+  TOO_FAST: "fire",
   EXTREME_VOTER: "bomb",     // only ever 1★ or 3★
   MALICIOUS_SERIOUS: "skull",
 };

@@ -1,4 +1,3 @@
-
 function rateLimit({ windowMs, max, message, keyFn }) {
   const hits = new Map(); // key -> { count, resetAt }
 
@@ -53,14 +52,13 @@ const apiLimiter = rateLimit({
   message: "Too many requests. Please slow down.",
 });
 
-// ---------- Security headers ----------
 function securityHeaders(req, res, next) {
-  res.setHeader("X-Content-Type-Options", "nosniff");      // المتصفح ما يخمّن نوع الملف
-  res.setHeader("X-Frame-Options", "DENY");                // ما حدا يحط الموقع جوا iframe
-  res.setHeader("Referrer-Policy", "no-referrer");         // ما نبعت الرابط لمواقع ثانية
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
   if (req.path.startsWith("/api/")) {
-    res.setHeader("Cache-Control", "no-store");            // بيانات الـ API ما تنحفظ بالكاش
+    res.setHeader("Cache-Control", "no-store");
   }
   next();
 }

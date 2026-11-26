@@ -1,14 +1,12 @@
 import { useState } from "react";
 import PixelIcon from "./PixelIcon";
 
-// Ratings are 1–3 stars.
 const MAX = 3;
 
 // Pixel star sprite per rating level: 1 red, 2 gold, 3 teal
 export const LEVEL_STAR = { 1: "star-red", 2: "star-gold", 3: "star-teal" };
 
-// Read-only display (averages, rating lists); gold pixel stars.
-// Supports fractional values (e.g. 2.4): the gold layer is clipped over a grey one.
+// read-only, supports fractions (2.4)
 export function Stars({ value, size = 18 }) {
   const v = value ?? 0;
   return (
@@ -34,8 +32,6 @@ export const STAR_MEANING = {
   3: { title: "Excellent", hint: "Went above and beyond" },
 };
 
-// Big interactive picker for the rating modal:
-// 3 big stars, hover to preview, click to choose. The chosen stars fill one after another.
 export function StarPicker({ value, onChange }) {
   const [hover, setHover] = useState(null);
   const [pulse, setPulse] = useState(0); // changes on every pick, so the fill animation replays
@@ -47,7 +43,6 @@ export function StarPicker({ value, onChange }) {
     setPulse((p) => p + 1);
   }
 
-  // Keyboard: arrows move between 1–3 stars
   function onKeyDown(e) {
     if (e.key === "ArrowRight" || e.key === "ArrowUp") {
       e.preventDefault();
@@ -84,7 +79,6 @@ export function StarPicker({ value, onChange }) {
               className={`big-star-icon ${n <= (value ?? 0) ? "is-picked" : ""}`}
               style={{ animationDelay: `${(n - 1) * 90}ms` }}
             >
-              {/* lit stars all take the color of the current level; the rest are grey */}
               <PixelIcon name={n <= shown ? LEVEL_STAR[shown] : "star-gold"} size={44} />
             </span>
           </button>

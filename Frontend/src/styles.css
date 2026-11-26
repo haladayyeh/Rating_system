@@ -1,4 +1,4 @@
-/* ============ 42 Amman palette ============ */
+/* 42 Amman palette */
 :root {
   --navy: #0b1d3a;
   --navy-2: #132a52;
@@ -89,7 +89,7 @@ a { color: inherit; }
 .link-plain:hover strong { color: var(--turq-dark); }
 .back { display: inline-block; margin-bottom: 16px; }
 
-/* ============ Logo ============ */
+/* Logo */
 .logo { display: flex; align-items: center; gap: 12px; }
 /* لوغو 42 الأبيض : كل الأماكن اللي بيظهر فيها خلفيتها كحلي */
 .logo-mark { display: block; height: 30px; width: auto; flex: none; }
@@ -97,7 +97,7 @@ a { color: inherit; }
 .logo-text strong { font-size: 1.05rem; }
 .logo-text small { font-family: var(--mono); font-size: 0.68rem; opacity: 0.7; letter-spacing: 0.08em; text-transform: uppercase; }
 
-/* ============ Buttons ============ */
+/* Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -163,7 +163,7 @@ a { color: inherit; }
 }
 .icon-btn:hover { background: rgba(127, 127, 127, 0.14); }
 
-/* ============ Forms ============ */
+/* Forms */
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
 .field > span { font-size: 0.85rem; font-weight: 600; }
 .field-inline { flex-direction: row; align-items: center; gap: 10px; }
@@ -208,7 +208,7 @@ textarea.input { resize: vertical; min-height: 80px; }
 .toggle input:focus-visible + .toggle-track { outline: 2px solid var(--turq); outline-offset: 2px; }
 .toggle.is-disabled { opacity: 0.5; cursor: not-allowed; }
 
-/* ============ Alerts / badges / chips ============ */
+/* Alerts / badges / chips */
 .alert { padding: 11px 14px; border-radius: var(--radius-sm); margin: 12px 0; display: flex; gap: 12px; align-items: center; justify-content: space-between; font-size: 0.92rem; }
 .alert-error { background: var(--danger-soft); color: #a3272b; border: 1px solid #f6c9ca; }
 .alert-info { background: var(--turq-soft); color: var(--ink); border: 1px solid #b4ebeb; }
@@ -258,7 +258,7 @@ textarea.input { resize: vertical; min-height: 80px; }
 .chip-flag { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: var(--danger); }
 .chip.is-on .chip-flag { color: inherit; opacity: 0.85; }
 
-/* ============ Stars ============ */
+/* Stars */
 .stars { display: inline-flex; gap: 2px; vertical-align: middle; }
 .star { position: relative; display: inline-block; }
 .star .px-icon { display: block; max-width: none; }
@@ -279,20 +279,15 @@ textarea.input { resize: vertical; min-height: 80px; }
   background: none;
   border-radius: 10px;
   cursor: pointer;
-  /* حركة "نطّة" ناعمة */
   transition: transform 0.22s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
-/* النجمة اللي تحت الماوس بتكبر بوضوح، واللي قبلها بتكبر شوي */
 .big-star.is-preview { transform: scale(1.08); }
 .big-star:hover { transform: translateY(-3px) scale(1.25); }
-/* لما تكبس: بتنضغط لحظة */
 .big-star:active { transform: scale(0.92); transition-duration: 0.08s; }
 .big-star-icon { display: block; }
 .big-star-icon .px-icon { display: block; transition: filter 0.15s; }
-/* النجوم المطفية: نفس السبرايت بس رمادي */
 .big-star:not(.is-on) .big-star-icon .px-icon { filter: grayscale(1) opacity(0.3); }
 [data-theme="dark"] .big-star:not(.is-on) .big-star-icon .px-icon { filter: grayscale(1) brightness(1.6) opacity(0.3); }
-/* ظل بكسل صلب بلون المستوى، عشان ما تبين مسطّحة */
 .big-star.is-on .big-star-icon .px-icon {
   filter: drop-shadow(0 3px 0 color-mix(in srgb, var(--level-color, var(--yellow)) 35%, transparent));
 }
@@ -306,7 +301,6 @@ textarea.input { resize: vertical; min-height: 80px; }
 [data-theme="dark"] .star-picker[data-level="2"] { --level-color: #f2b240; }
 [data-theme="dark"] .star-picker[data-level="3"] { --level-color: #62a4a2; }
 .star-picker[data-level] .star-meaning strong { color: var(--level-color); }
-/* لما يختار: النجوم بتتعبّى وحدة ورا الثانية مع نطّة صغيرة */
 .big-star-icon.is-picked { animation: star-fill 0.42s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
 @keyframes star-fill {
   0% { transform: scale(0.6) rotate(-18deg); opacity: 0.4; }
@@ -322,7 +316,7 @@ textarea.input { resize: vertical; min-height: 80px; }
 .star-toggle { padding: 4px 9px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface); font-size: 0.82rem; font-weight: 600; color: var(--muted); }
 .star-toggle.is-on { background: var(--yellow); border-color: var(--yellow); color: var(--black); }
 
-/* ============ Layout shell ============ */
+/* Layout shell */
 .shell { display: flex; min-height: 100vh; }
 .sidebar {
   position: fixed;
@@ -381,7 +375,7 @@ textarea.input { resize: vertical; min-height: 80px; }
 .page-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
 .page-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
-/* ============ Cards & grids ============ */
+/* Cards & grids */
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); }
 .card-row { display: flex; justify-content: space-between; align-items: baseline; }
 .card-hero {
@@ -575,7 +569,7 @@ textarea.input { resize: vertical; min-height: 80px; }
 .share-form { display: flex; flex-direction: column; gap: 4px; }
 .share-form .toggle { margin: 4px 0 16px; }
 
-/* ============ Tables ============ */
+/* Tables */
 .table-wrap { overflow-x: auto; padding: 0; }
 .table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
 .table th {
@@ -604,7 +598,7 @@ textarea.input { resize: vertical; min-height: 80px; }
 .cell-avg { display: inline-flex; align-items: center; gap: 8px; }
 .explanation-inline { margin-top: 4px; max-width: 360px; font-style: italic; }
 
-/* ============ Tabs ============ */
+/* Tabs */
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 18px; overflow-x: auto; }
 .tab {
   background: none;
@@ -624,7 +618,7 @@ textarea.input { resize: vertical; min-height: 80px; }
 .tab-count { font-family: var(--mono); font-size: 0.75rem; background: var(--subtle); padding: 1px 7px; border-radius: 99px; }
 .tab.is-active .tab-count { background: var(--navy); color: var(--white); }
 
-/* ============ Profile / ratings ============ */
+/* Profile / ratings */
 .profile { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 18px; }
 .profile-info { flex: 1; min-width: 180px; }
 .profile-stats { display: flex; gap: 12px; flex-wrap: wrap; }
@@ -709,7 +703,7 @@ textarea.input { resize: vertical; min-height: 80px; }
 .status-open { background: var(--turq); color: var(--navy); }
 .status-upcoming { background: var(--yellow); color: var(--black); }
 
-/* ============ Modal ============ */
+/* Modal */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -746,7 +740,7 @@ textarea.input { resize: vertical; min-height: 80px; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
 
-/* ============ Toasts ============ */
+/* Toasts */
 .toasts { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 200; }
 .toast {
   display: flex;
@@ -764,7 +758,7 @@ textarea.input { resize: vertical; min-height: 80px; }
 .toast .px-icon { animation: toast-hop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
 @keyframes toast-hop { from { transform: translateY(6px) scale(0.6); } }
 
-/* ============ Misc states ============ */
+/* Misc states */
 .spinner-wrap { display: flex; align-items: center; gap: 12px; padding: 40px 0; justify-content: center; }
 .spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--turq-soft); border-top-color: var(--turq); animation: spin 0.7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -783,7 +777,7 @@ textarea.input { resize: vertical; min-height: 80px; }
 }
 .empty-icon .px-icon { animation: bob 2.6s ease-in-out infinite; }
 
-/* ============ Login ============ */
+/* Login */
 .login { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
 .login-hero {
   position: relative;
@@ -810,7 +804,6 @@ textarea.input { resize: vertical; min-height: 80px; }
   transform: rotate(-12deg);
   opacity: 0.55;
 }
-/* المربعات الأصلية */
 .login-grid span {
   width: 46px;
   height: 46px;
@@ -881,7 +874,7 @@ textarea.input { resize: vertical; min-height: 80px; }
 .demo-hint code { font-family: var(--mono); font-weight: 700; padding: 0 4px; background: rgba(255, 199, 44, 0.35); }
 .login-card .btn { margin-top: 8px; padding: 13px; }
 
-/* ============ Student: slim top bar instead of a sidebar ============ */
+/* Student: slim top bar instead of a sidebar */
 .student-shell { min-height: 100vh; }
 .topbar {
   position: sticky;
@@ -916,7 +909,7 @@ textarea.input { resize: vertical; min-height: 80px; }
 }
 .back-link:hover { color: var(--ink); transform: translateX(-3px); }
 
-/* ============ Leaderboard announcement (only when staff shares) ============ */
+/* Leaderboard announcement (only when staff shares) */
 .announce {
   position: relative;
   overflow: hidden;
@@ -957,7 +950,7 @@ textarea.input { resize: vertical; min-height: 80px; }
   .announce-cta { width: 100%; justify-content: center; }
 }
 
-/* ============ Dark mode ============ */
+/* Dark mode */
 [data-theme="dark"] {
   color-scheme: dark;
   --bg: #070e1c;
@@ -1015,7 +1008,7 @@ textarea.input { resize: vertical; min-height: 80px; }
 .theme-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .topbar-actions { display: flex; align-items: center; gap: 14px; }
 
-/* ============ Responsive ============ */
+/* Responsive */
 @media (max-width: 1024px) {
   .grid-home { grid-template-columns: 1fr 1fr; }
   .grid-home .card-hero { grid-column: span 2; grid-row: auto; min-height: 0; }
@@ -1082,7 +1075,7 @@ textarea.input { resize: vertical; min-height: 80px; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* ============ Pixel icons (public/pixel) ============ */
+/* Pixel icons (public/pixel) */
 :root {
   --slot-bg: #eef2f8;
   --slot-edge: #c9d2e1;
@@ -1113,7 +1106,7 @@ textarea.input { resize: vertical; min-height: 80px; }
 
 .status-pill { font-family: var(--pixel); font-weight: 400; letter-spacing: 0.04em; }
 
-/* ============ Label icons ============ */
+/* Label icons */
 .label-icon { flex: none; }
 .badge .label-icon { margin-left: -3px; }
 /* selected chips are filled with color, give the sprite a light backing so it stays visible */
@@ -1135,7 +1128,7 @@ textarea.input { resize: vertical; min-height: 80px; }
 .case-labels { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; color: var(--muted); }
 .case-label { display: inline-flex; align-items: center; gap: 4px; }
 
-/* ───────── Nickname badge ───────── */
+/* Nickname badge */
 .nick-badge {
   --nb-bg: var(--yellow-soft);
   --nb-edge: var(--yellow-dark);

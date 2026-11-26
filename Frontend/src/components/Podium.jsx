@@ -3,7 +3,6 @@ import { Avatar } from "./ui";
 import PixelIcon from "./PixelIcon";
 import NameBadge from "./NameBadge";
 
-// Top-3 podium. entries: [{ rank, name, average?, isMe? }]
 export default function Podium({ entries, showAverages = true }) {
   const top = entries.slice(0, 3);
   if (top.length === 0) return null;

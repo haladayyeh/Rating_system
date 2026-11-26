@@ -37,7 +37,6 @@ export function AuthProvider({ children }) {
     return user;
   }, []);
 
-  // Merge changes into the signed-in user (e.g. after editing the nickname badge)
   const updateUser = useCallback((patch) => setUser((u) => (u ? { ...u, ...patch } : u)), []);
 
   return (

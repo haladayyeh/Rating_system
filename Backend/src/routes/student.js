@@ -1,17 +1,14 @@
-// كل إشي الطالب بيعمله
 const express = require("express");
 const db = require("../db");
 const { requireLogin, requireStudent } = require("../middleware/auth");
 
 const router = express.Router();
 
-// كل رابط هون لازم يكون مسجّل دخول + طالب
 const onlyStudents = [requireLogin, requireStudent];
 
-// كم تقييم لازم يوصل الطالب قبل ما يشوف متوسطه (عشان ما يعرف مين قيّمه)
+// أقل من هيك ممكن يعرف مين قيّمه
 const MIN_RATINGS_TO_SHOW = 3;
 
-// دالة مساعدة: بتجيب فترة التصويت المفتوحة هسا (أو null)
 async function getOpenWindow() {
   const result = await db.query(
     `SELECT id, title, starts_at, ends_at, min_votes, max_votes
@@ -23,9 +20,8 @@ async function getOpenWindow() {
   return result.rows[0] || null;
 }
 
-// دالة مساعدة: بتسجّل كل محاولة تصويت (حتى المرفوضة) لكشف الغش
+// بتنسجّل كل محاولة، حتى المرفوضة (للـ abuse detection)
 async function logAttempt(raterId, rateeId, windowId, result) {
-  // إذا rateeId مش id صحيح، ما بنسجّل (عشان ما يوقع الكود)
   try {
     await db.query(
       `INSERT INTO vote_attempts (rater_id, ratee_id, window_id, result)
@@ -37,7 +33,6 @@ async function logAttempt(raterId, rateeId, windowId, result) {
   }
 }
 
-// GET /api/me/rating → متوسطي بس، بدون labels وبدون مين قيّمني
 router.get("/me/rating", onlyStudents, async (req, res) => {
   const result = await db.query(
     `SELECT COUNT(*)::int AS count, ROUND(AVG(stars)::numeric, 1)::float AS average
@@ -57,7 +52,6 @@ router.get("/me/rating", onlyStudents, async (req, res) => {
   res.json({ average, visible: true });
 });
 
-// GET /api/me/votes → كم صوت استعملت وكم ضايل
 router.get("/me/votes", onlyStudents, async (req, res) => {
   const window = await getOpenWindow();
   if (!window) {
@@ -76,7 +70,6 @@ router.get("/me/votes", onlyStudents, async (req, res) => {
   });
 });
 
-// GET /api/windows/current → وقت انتهاء التصويت (للتايمر)
 router.get("/windows/current", onlyStudents, async (req, res) => {
   const window = await getOpenWindow();
   if (!window) {
@@ -91,8 +84,7 @@ router.get("/windows/current", onlyStudents, async (req, res) => {
   });
 });
 
-// GET /api/students?q=hala → بحث عن طالب بالاسم أو الـ intra login (بدون نفسي)
-// بدون q بيرجّع كل الطلاب (عشان أي صفحة قديمة بتستعمله تضل شغالة)
+// بدون q بيرجّع الكل (الصفحة القديمة بتستعمله)
 router.get("/students", onlyStudents, async (req, res) => {
   const window = await getOpenWindow();
   const q = String(req.query.q || "").trim();
@@ -101,7 +93,7 @@ router.get("/students", onlyStudents, async (req, res) => {
     return res.status(400).json({ error: "Type at least 2 characters to search" });
   }
 
-  // بنهرّب % و _ عشان ما يشتغلوا كـ wildcards بالبحث
+  // escape لـ % و _
   const pattern = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
 
   const result = await db.query(
@@ -124,7 +116,6 @@ router.get("/students", onlyStudents, async (req, res) => {
   res.json(result.rows);
 });
 
-// GET /api/labels?stars=2 → الـ labels المسموحة لهاد العدد من النجوم
 router.get("/labels", onlyStudents, async (req, res) => {
   const stars = Number(req.query.stars);
   if (![1, 2, 3].includes(stars)) {
@@ -139,29 +130,24 @@ router.get("/labels", onlyStudents, async (req, res) => {
   res.json(result.rows);
 });
 
-// POST /api/ratings → تقييم طالب
 router.post("/ratings", onlyStudents, async (req, res) => {
   const raterId = req.user.id;
   const { rateeId, stars, labelIds, explanation } = req.body;
 
-  // 1) في تصويت مفتوح؟
   const window = await getOpenWindow();
   if (!window) {
     await logAttempt(raterId, rateeId, null, "WINDOW_CLOSED");
     return res.status(400).json({ error: "Voting window is closed" });
   }
 
-  // 2) النجوم صحيحة؟
   if (![1, 2, 3].includes(stars)) {
     return res.status(400).json({ error: "Stars must be 1, 2 or 3" });
   }
 
-  // 3) مش عم يقيّم حاله؟
   if (rateeId === raterId) {
     return res.status(400).json({ error: "You cannot rate yourself" });
   }
 
-  // 4) الطالب اللي بدّه يقيّمه موجود؟
   const ratee = await db.query(
     `SELECT id FROM users WHERE id::text = $1 AND role = 'STUDENT'`,
     [String(rateeId)]
@@ -170,7 +156,6 @@ router.post("/ratings", onlyStudents, async (req, res) => {
     return res.status(400).json({ error: "Student not found" });
   }
 
-  // 5) ضايل معه أصوات؟
   const usedResult = await db.query(
     `SELECT COUNT(*)::int AS used FROM ratings WHERE rater_id = $1 AND window_id = $2`,
     [raterId, window.id]
@@ -180,7 +165,6 @@ router.post("/ratings", onlyStudents, async (req, res) => {
     return res.status(400).json({ error: "No votes left" });
   }
 
-  // 6) قيّمه قبل بهاي الفترة؟
   const already = await db.query(
     `SELECT 1 FROM ratings WHERE rater_id = $1 AND ratee_id = $2 AND window_id = $3`,
     [raterId, rateeId, window.id]
@@ -190,7 +174,6 @@ router.post("/ratings", onlyStudents, async (req, res) => {
     return res.status(400).json({ error: "You already rated this student" });
   }
 
-  // 7) الـ labels: لازم واحد على الأقل، وكلهم مسموحين لهاد العدد من النجوم
   if (!Array.isArray(labelIds) || labelIds.length === 0) {
     return res.status(400).json({ error: "Choose at least one label" });
   }
@@ -206,7 +189,6 @@ router.post("/ratings", onlyStudents, async (req, res) => {
     return res.status(400).json({ error: "Label not allowed for this star level" });
   }
 
-  // 8) إذا في label خطيرة (SERIOUS)، لازم يكتب سبب
   const hasSerious = labels.rows.some((l) => l.severity === "SERIOUS");
   const text = (explanation || "").trim();
   if (hasSerious && text.length < 10) {
@@ -215,7 +197,6 @@ router.post("/ratings", onlyStudents, async (req, res) => {
     });
   }
 
-  // 9) كل إشي تمام → بنخزّن التقييم والـ labels مع بعض (transaction)
   const client = await db.connect();
   try {
     await client.query("BEGIN");
@@ -240,7 +221,7 @@ router.post("/ratings", onlyStudents, async (req, res) => {
     });
   } catch (err) {
     await client.query("ROLLBACK");
-    // لو اثنين طلبات وصلوا بنفس اللحظة، الداتابيس بتمنع التكرار
+    // لو وصلوا طلبين بنفس اللحظة
     if (err.code === "23505") {
       return res.status(400).json({ error: "You already rated this student" });
     }

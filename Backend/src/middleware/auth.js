@@ -1,7 +1,5 @@
-// الحماية: بنفحص الـ token قبل ما نسمح لأي حدا يوصل للروابط
 const jwt = require("jsonwebtoken");
 
-// 1) لازم يكون مسجّل دخول
 function requireLogin(req, res, next) {
   const header = req.headers.authorization || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : null;
@@ -11,15 +9,13 @@ function requireLogin(req, res, next) {
   }
 
   try {
-    // بنفك الـ token وبنعرف مين الشخص ودوره
     req.user = jwt.verify(token, process.env.JWT_SECRET);
-    next(); // كمّل للرابط
+    next();
   } catch (err) {
     return res.status(401).json({ error: "Invalid or expired token" });
   }
 }
 
-// 2) لازم يكون ستاف
 function requireStaff(req, res, next) {
   if (req.user.role !== "STAFF") {
     return res.status(403).json({ error: "Staff only" });
@@ -27,7 +23,6 @@ function requireStaff(req, res, next) {
   next();
 }
 
-// 3) لازم يكون طالب
 function requireStudent(req, res, next) {
   if (req.user.role !== "STUDENT") {
     return res.status(403).json({ error: "Students only" });

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 
-// Light / dark theme, remembered per browser.
-// (index.html sets it before React loads, so there's no white flash on dark mode.)
+// index.html applies it before React loads (no white flash)
 const KEY = "theme";
 
 function initialTheme() {
@@ -9,7 +8,7 @@ function initialTheme() {
     const saved = localStorage.getItem(KEY);
     if (saved === "light" || saved === "dark") return saved;
   } catch { /* ignore */ }
-  return "light"; // default: the designed light look
+  return "light";
 }
 
 export function useTheme() {

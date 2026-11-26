@@ -1,4 +1,3 @@
-// لوحة "Top students": الستاف بيشوف الترتيب، وبيقرر إذا ووقتيش يشاركه مع الطلاب
 const express = require("express");
 const db = require("../db");
 const { requireLogin, requireStaff, requireStudent } = require("../middleware/auth");
@@ -7,12 +6,10 @@ const router = express.Router();
 const onlyStaff = [requireLogin, requireStaff];
 const onlyStudents = [requireLogin, requireStudent];
 
-// الطالب لازم يكون عنده 3 تقييمات على الأقل عشان يدخل الترتيب
-// (عشان واحد عنده تقييم واحد 3 نجوم ما يطلع الأول)
+// أقل من 3 تقييمات ما بيدخل الترتيب
 const MIN_RATINGS_TO_RANK = 3;
 const MAX_TOP_N = 100;
 
-// الترتيب لفترة وحدة: أعلى متوسط أول، وإذا تساووا، اللي عنده تقييمات أكثر
 async function getRanking(windowId) {
   const r = await db.query(
     `SELECT ROW_NUMBER() OVER (ORDER BY AVG(r.stars) DESC, COUNT(*) DESC, u.name)::int AS rank,
@@ -35,16 +32,12 @@ const SETTINGS = `id, title, starts_at AS "startsAt", ends_at AS "endsAt",
   leaderboard_show_averages AS "showAverages", leaderboard_title AS "leaderboardTitle",
   leaderboard_shared_at AS "sharedAt"`;
 
-// ============ الستاف ============
-
-// GET /api/staff/leaderboard?windowId=...  → الترتيب الكامل + إعدادات المشاركة
 router.get("/staff/leaderboard", onlyStaff, async (req, res) => {
   const windows = (await db.query(
     `SELECT ${SETTINGS} FROM voting_windows ORDER BY starts_at DESC`
   )).rows;
   if (windows.length === 0) return res.json({ windows: [], window: null, ranking: [] });
 
-  // الفترة المطلوبة، وإلا المفتوحة هسا، وإلا آخر وحدة
   const now = new Date();
   const window =
     windows.find((w) => w.id === req.query.windowId) ||
@@ -60,7 +53,6 @@ router.get("/staff/leaderboard", onlyStaff, async (req, res) => {
   });
 });
 
-// PATCH /api/staff/leaderboard/:windowId  body: { shared, topN, showAverages, title }
 router.patch("/staff/leaderboard/:windowId", onlyStaff, async (req, res) => {
   const { shared, topN, showAverages, title } = req.body || {};
 
@@ -84,7 +76,6 @@ router.patch("/staff/leaderboard/:windowId", onlyStaff, async (req, res) => {
        leaderboard_top_n         = COALESCE($3, leaderboard_top_n),
        leaderboard_show_averages = COALESCE($4, leaderboard_show_averages),
        leaderboard_title         = COALESCE($5, leaderboard_title),
-       -- وقت المشاركة: بيتسجّل لما الستاف يشغّلها
        leaderboard_shared_at = CASE
          WHEN $2 = true AND NOT leaderboard_shared THEN now()
          WHEN $2 = false THEN NULL
@@ -102,9 +93,6 @@ router.patch("/staff/leaderboard/:windowId", onlyStaff, async (req, res) => {
   res.json(r.rows[0]);
 });
 
-// ============ الطالب ============
-
-// GET /api/leaderboard → آخر لوحة شاركها الستاف (أول N بس)
 router.get("/leaderboard", onlyStudents, async (req, res) => {
   const w = (await db.query(
     `SELECT ${SETTINGS} FROM voting_windows
@@ -121,7 +109,7 @@ router.get("/leaderboard", onlyStudents, async (req, res) => {
     title: w.leaderboardTitle,
     windowTitle: w.title,
     showAverages: w.showAverages,
-    // بنرجّع الاسم بس (بدون id) : والمتوسط بس إذا الستاف سمح
+    // بدون id، والمتوسط بس إذا الستاف سمح
     entries: top.map((s) => ({
       rank: s.rank,
       name: s.name,

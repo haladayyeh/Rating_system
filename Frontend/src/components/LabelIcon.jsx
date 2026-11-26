@@ -4,15 +4,15 @@ import PixelIcon from "./PixelIcon";
 // Labels staff create later fall back to an icon based on their severity.
 const BY_NAME = {
   // POSITIVE
-  "helpful": "potion-red",              // a healing potion
+  "helpful": "potion-red",
   "good teammate": "heart",
   "community contributor": "house",
   "respectful": "medal",
   "fair": "check",
-  "thorough": "key-gold",               // unlocks every detail
+  "thorough": "key-gold",
   "clear explainer": "speech",
   "helpful feedback": "envelope",
-  "well prepared": "helmet",            // armored up
+  "well prepared": "helmet",
   "knows their code": "crystal",
   "open to feedback": "gift",
   // MINOR
@@ -25,7 +25,7 @@ const BY_NAME = {
   "aggressive behavior": "sword",
   "disrespectful": "cross",
   "bad evaluator": "arrow-down",
-  "unprepared": "drop",                 // a nervous sweat drop
+  "unprepared": "drop",
 };
 
 const BY_SEVERITY = { POSITIVE: "star-gold", MINOR: "exclamation", SERIOUS: "skull" };

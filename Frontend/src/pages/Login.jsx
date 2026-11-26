@@ -5,8 +5,7 @@ import { api } from "../lib/api";
 import { Logo } from "../components/ui";
 import PixelIcon from "../components/PixelIcon";
 
-// شبكة 8×7 مربع. بعض المربعات فيها "غنائم" ثابتة (نجوم وعملات...)،
-// وكل كم ثانية بتطلع غنيمة جديدة بمربع فاضي وبعدين بتختفي — زي خريطة لعبة
+// شبكة 8×7، وكل شوي بتطلع غنيمة بمربع فاضي وبتختفي
 const GRID_COLS = 8;
 const GRID_ROWS = 7;
 const GRID_CELLS = GRID_COLS * GRID_ROWS;

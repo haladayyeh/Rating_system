@@ -1,4 +1,3 @@
-// كل إشي الستاف بيشوفه وبيعمله
 const express = require("express");
 const db = require("../db");
 const { requireLogin, requireStaff } = require("../middleware/auth");
@@ -6,10 +5,8 @@ const { runDetection } = require("../abuse/detectors");
 
 const router = express.Router();
 
-// كل رابط هون لازم يكون مسجّل دخول + ستاف
 const onlyStaff = [requireLogin, requireStaff];
 
-// دالة مساعدة: بتسجّل أي إشي بيعمله الستاف
 async function audit(actorId, action, details) {
   await db.query(
     `INSERT INTO audit_logs (actor_id, action, details) VALUES ($1, $2, $3)`,
@@ -17,7 +14,6 @@ async function audit(actorId, action, details) {
   );
 }
 
-// دالة مساعدة: الفترة اللي بنعرض إحصائياتها (المفتوحة، وإلا آخر وحدة)
 async function getWindow(windowId) {
   if (windowId) {
     const r = await db.query(`SELECT * FROM voting_windows WHERE id::text = $1`, [windowId]);
@@ -31,13 +27,10 @@ async function getWindow(windowId) {
   return r.rows[0] || null;
 }
 
-// ============ الإحصائيات ============
-
-// GET /api/staff/overview → الأرقام العامة
 router.get("/overview", onlyStaff, async (req, res) => {
   const window = await getWindow(req.query.windowId);
   if (!window) return res.json({ window: null });
-  await runDetection(window.id); // عشان عدد حالات الغش يكون محدّث
+  await runDetection(window.id);
 
   const r = await db.query(
     `SELECT
@@ -62,7 +55,6 @@ router.get("/overview", onlyStaff, async (req, res) => {
   });
 });
 
-// GET /api/staff/students?q=hala → كل الطلاب، أو بحث بالاسم أو الـ intra login
 router.get("/students", onlyStaff, async (req, res) => {
   const q = String(req.query.q || "").trim();
   const pattern = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
@@ -109,8 +101,6 @@ router.get("/students", onlyStaff, async (req, res) => {
   res.json(result.rows);
 });
 
-
-// SQL مشترك: تقييم مع أسماء الطرفين والـ labels
 const RATING_SELECT = `
   SELECT r.id AS "ratingId", r.stars, r.explanation, r.created_at AS "createdAt",
          r.is_invalidated AS invalidated, r.invalidated_reason AS "invalidatedReason",
@@ -125,9 +115,7 @@ const RATING_SELECT = `
   JOIN users a ON a.id = r.rater_id
   JOIN users b ON b.id = r.ratee_id`;
 
-// GET /api/staff/students/:id
 router.get("/students/:id", onlyStaff, async (req, res) => {
-  // First, make sure this student exists
   const studentResult = await db.query(
     `SELECT id, name, login, nickname, nickname_icon AS "nicknameIcon"
      FROM users
@@ -141,7 +129,7 @@ router.get("/students/:id", onlyStaff, async (req, res) => {
 
   const student = studentResult.rows[0];
 
-  // Ratings this student RECEIVED
+  // received
   const received = await db.query(
     `SELECT
        r.id,
@@ -171,7 +159,7 @@ router.get("/students/:id", onlyStaff, async (req, res) => {
     [student.id]
   );
 
-  // Ratings this student GAVE
+  // given
   const given = await db.query(
     `SELECT
        r.id,
@@ -201,7 +189,6 @@ router.get("/students/:id", onlyStaff, async (req, res) => {
     [student.id]
   );
 
-  // كم مرة أخذ كل label (من التقييمات اللي مش ملغية)
   const labelsReceived = await db.query(
     `SELECT l.name, l.severity, COUNT(*)::int AS count
      FROM ratings r
@@ -227,10 +214,8 @@ router.get("/students/:id", onlyStaff, async (req, res) => {
   });
 });
 
-
-// DELETE /api/staff/students/:id/nickname → الستاف بيشيل لقب مش مناسب
 router.delete("/students/:id/nickname", onlyStaff, async (req, res) => {
-  // "old" بياخذ اللقب القديم قبل المسح، عشان يتسجّل بالـ audit log
+  // بنرجّع القديم عشان الـ audit log
   const r = await db.query(
     `UPDATE users u SET nickname = NULL, nickname_icon = NULL
      FROM (SELECT id, nickname FROM users WHERE id::text = $1 AND role = 'STUDENT') old
@@ -243,7 +228,6 @@ router.delete("/students/:id/nickname", onlyStaff, async (req, res) => {
   res.json({ cleared: true });
 });
 
-// GET /api/staff/ratings?groupBy=label|stars|student&windowId=...
 router.get("/ratings", onlyStaff, async (req, res) => {
   const { groupBy, windowId } = req.query;
   const where = windowId ? `WHERE r.window_id::text = $1` : "";
@@ -269,7 +253,6 @@ router.get("/ratings", onlyStaff, async (req, res) => {
   res.json(Object.values(groups).sort((a, b) => b.count - a.count));
 });
 
-// GET /api/staff/windows/:id/participation → مين صوّت ومين لأ، ومين ما وصل للحد الأدنى
 router.get("/windows/:id/participation", onlyStaff, async (req, res) => {
   const w = await db.query(
     `SELECT id, min_votes, max_votes FROM voting_windows WHERE id::text = $1`,
@@ -290,12 +273,9 @@ router.get("/windows/:id/participation", onlyStaff, async (req, res) => {
     maxVotes,
     voted: students.filter((s) => s.votesGiven > 0),
     notVoted: students.filter((s) => s.votesGiven === 0).map(({ votesGiven, reachedMinimum, ...s }) => s),
-    // صوّتوا أقل من المطلوب (أو ما صوّتوا أبداً)
     belowMinimum: students.filter((s) => !s.reachedMinimum),
   });
 });
-
-// ============ الـ Labels ============
 
 router.get("/labels", onlyStaff, async (req, res) => {
   const r = await db.query(
@@ -305,7 +285,6 @@ router.get("/labels", onlyStaff, async (req, res) => {
   res.json(r.rows);
 });
 
-// دالة فحص بيانات الـ label
 function checkLabel({ name, allowedStars, severity }, partial = false) {
   if (!partial || name !== undefined) {
     if (!name || !String(name).trim()) return "Name is required";
@@ -362,7 +341,7 @@ router.patch("/labels/:id", onlyStaff, async (req, res) => {
 });
 
 router.delete("/labels/:id", onlyStaff, async (req, res) => {
-  // إذا الـ label مستعملة بتقييمات، ما بنحذفها (عشان ما نخرب التاريخ) → بنوقفها بس
+  // إذا مستعملة بنوقفها بدل ما نحذفها
   const used = await db.query(`SELECT 1 FROM rating_labels WHERE label_id::text = $1 LIMIT 1`, [req.params.id]);
   if (used.rows.length > 0) {
     await db.query(`UPDATE labels SET is_active = false WHERE id::text = $1`, [req.params.id]);
@@ -375,25 +354,21 @@ router.delete("/labels/:id", onlyStaff, async (req, res) => {
   res.json({ deleted: true });
 });
 
-// ============ فترات التصويت ============
-
 const WINDOW_FIELDS = `id, title, starts_at AS "startsAt", ends_at AS "endsAt",
   min_votes AS "minVotes", max_votes AS "maxVotes", is_active AS "isActive"`;
 
-// ما بنسمح لفترتين شغّالات (is_active) يتداخلوا بالوقت.
-// فترة بتخلص بنفس لحظة ما الثانية بتبلش مسموح (مش تداخل).
+// فترتين active ما لازم يتداخلوا (نهاية وحدة = بداية التانية مسموح)
 const fmtWindowDate = (d) =>
   new Date(d).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Amman" });
 
 class WindowOverlap extends Error {}
 
-// بتشغّل write (INSERT أو UPDATE) جوا transaction، وبعدين بتفحص إذا الفترة الناتجة بتتداخل
-// مع فترة شغّالة ثانية. إذا في تداخل → rollback ورسالة واضحة فيها اسم الفترة الثانية وتواريخها.
+// بنكتب جوا transaction وبنفحص التداخل بعدها، وإذا في تداخل rollback
 async function writeWindow(write) {
   const client = await db.connect();
   try {
     await client.query("BEGIN");
-    // قفل للكتابة بس (القراءة بتضل شغالة): عشان طلبين بنفس اللحظة ما يعدّوا الفحص سوا
+    // عشان طلبين بنفس اللحظة ما يعدّوا الفحص سوا
     await client.query("LOCK TABLE voting_windows IN SHARE ROW EXCLUSIVE MODE");
     const r = await write(client);
     const w = r.rows[0];
@@ -426,7 +401,6 @@ async function writeWindow(write) {
 }
 
 router.get("/windows", onlyStaff, async (req, res) => {
-  // ratingsCount / abuseCount: عشان شاشة الحذف تحكي للستاف شو رح ينمسح معها
   const r = await db.query(
     `SELECT ${WINDOW_FIELDS},
        (SELECT COUNT(*) FROM ratings r WHERE r.window_id = w.id)::int AS "ratingsCount",
@@ -436,8 +410,7 @@ router.get("/windows", onlyStaff, async (req, res) => {
   res.json(r.rows);
 });
 
-// DELETE /api/staff/windows/:id → بيحذف الفترة وكل إشي تابع إلها (تقييمات، labels، محاولات، حالات غش)
-// ما في رجعة! الفرونت بيطلب من الستاف يكتب اسم الفترة إذا فيها تقييمات
+// بيحذف كل شي تابع للفترة، وما في رجعة
 router.delete("/windows/:id", onlyStaff, async (req, res) => {
   const client = await db.connect();
   try {
@@ -517,9 +490,6 @@ router.patch("/windows/:id", onlyStaff, async (req, res) => {
   }
 });
 
-// ============ إلغاء تقييم ============
-
-// POST /api/staff/ratings/:id/invalidate
 router.post("/ratings/:id/invalidate", onlyStaff, async (req, res) => {
   const reason = (req.body.reason || "").trim();
   if (!reason) return res.status(400).json({ error: "Reason is required" });
@@ -534,16 +504,12 @@ router.post("/ratings/:id/invalidate", onlyStaff, async (req, res) => {
   res.json({ invalidated: true });
 });
 
-// ============ تصدير CSV ============
-
-// دالة بتحمي النص جوا الـ CSV (فواصل، علامات تنصيص، ومعادلات Excel)
 function csvCell(value) {
   let s = value === null || value === undefined ? "" : String(value);
-  if (/^[=+\-@]/.test(s)) s = "'" + s; // يمنع Excel يشغّل معادلات
+  if (/^[=+\-@]/.test(s)) s = "'" + s; // CSV injection
   return `"${s.replace(/"/g, '""')}"`;
 }
 
-// GET /api/staff/export.csv
 router.get("/export.csv", onlyStaff, async (req, res) => {
   const r = await db.query(
     `SELECT r.id, w.title AS window, a.login AS rater, b.login AS ratee, r.stars,
@@ -567,7 +533,7 @@ router.get("/export.csv", onlyStaff, async (req, res) => {
   await audit(req.user.id, "EXPORT_CSV", { rows: r.rows.length });
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
   res.setHeader("Content-Disposition", 'attachment; filename="ratings.csv"');
-  res.send("﻿" + lines.join("\n")); // ﻿ عشان Excel يقرأ العربي صح
+  res.send("﻿" + lines.join("\n"));  // BOM عشان Excel يقرأ العربي
 });
 
 module.exports = router;

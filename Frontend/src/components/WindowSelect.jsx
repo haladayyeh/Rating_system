@@ -10,7 +10,6 @@ export default function WindowSelect({ value, onChange, onLoaded, allowAll = fal
     if (data) onLoaded?.(data);
   }, [data, onLoaded]);
 
-  // Default to the open (or most recent) window when "all" isn't an option
   useEffect(() => {
     if (!allowAll && !value && data?.length) {
       const open = data.find((w) => windowStatus(w).key === "open");

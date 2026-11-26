@@ -1,6 +1,4 @@
-// بيعبّي تقييمات تجريبية للديمو: تقييمات طبيعية + حالة من كل نوع غش
-// شغّله بعد npm run seed:   npm run seed:demo
-// ⚠️ بيمسح كل التقييمات الموجودة
+// npm run seed:demo بعد seed (بيمسح كل التقييمات)
 require("../src/config");
 const db = require("../src/db");
 
@@ -25,7 +23,6 @@ async function main() {
   console.log("Cleaning old ratings...");
   await db.query(`TRUNCATE abuse_cases, vote_attempts, rating_labels, ratings CASCADE`);
 
-  // دالة: بتضيف تقييم بوقت معين (قبل كذا دقيقة من هسا)
   async function rate(rater, ratee, stars, labelNames, minutesAgo, explanation = null) {
     const r = await db.query(
       `INSERT INTO ratings (rater_id, ratee_id, window_id, stars, explanation, created_at)

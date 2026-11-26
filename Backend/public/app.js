@@ -43,7 +43,7 @@ function showLoggedIn(user) {
     $("staffView").classList.add("hidden");
     loadStudent();
     loadLabels();
-    loadStudentLeaderboard(); // نحمّل الـ labels بعد تسجيل الدخول (قبلها ما في token)
+    loadStudentLeaderboard();
   }
 }
 
@@ -93,8 +93,7 @@ async function loadStudent() {
   }
 }
 
-// ---------- البحث عن طالب (عند الطالب) ----------
-// بنستنى المستخدم يوقف كتابة شوي قبل ما نبعت الطلب
+// debounce
 function debounce(fn, ms = 300) {
   let timer;
   return (...args) => {
@@ -150,7 +149,7 @@ async function searchStudents() {
   }
   try {
     const students = await api(`/students?q=${encodeURIComponent(q)}`);
-    if ($("studentSearch").value.trim() !== q) return; // المستخدم كمّل كتابة، تجاهل النتيجة القديمة
+    if ($("studentSearch").value.trim() !== q) return;  // نتيجة قديمة
     if (!students.length) {
       results.innerHTML = '<p class="muted search-hint">No student found.</p>';
       return;
@@ -273,8 +272,6 @@ async function loadStaff() {
 
 
 
-
-// ---------- جدول الطلاب + البحث (عند الستاف) ----------
 function renderStaffTable(students) {
   const tbody = $("staffTable");
   tbody.innerHTML = "";
@@ -317,7 +314,6 @@ async function searchStaffStudents() {
       ? `${students.length} student${students.length === 1 ? "" : "s"} found`
       : "No student found.";
     renderStaffTable(students);
-    // إذا في نتيجة وحدة بس، افتح تفاصيلها على طول
     if (students.length === 1) loadStudentDetails(students[0].id);
   } catch (err) {
     toast(err.message);
@@ -330,7 +326,6 @@ async function loadStudentDetails(id) {
   try {
     const details = await api(`/staff/students/${encodeURIComponent(id)}`);
 
-    // Find the selected student's row
     const rows = Array.from(document.querySelectorAll("#staffTable tr"));
 
     rows.forEach((row) => {
@@ -348,7 +343,6 @@ async function loadStudentDetails(id) {
     if (!selectedRow)
       return;
 
-    // Calculate average using valid ratings only
     const validRatings = details.received.filter(
       (rating) => !rating.is_invalidated
     );
@@ -363,7 +357,6 @@ async function loadStudentDetails(id) {
       average = (total / validRatings.length).toFixed(1);
     }
 
-    // EXPANDABLE ROW: quick overview
     const detailsRow = document.createElement("tr");
     detailsRow.className = "expanded-details";
 
@@ -399,7 +392,6 @@ async function loadStudentDetails(id) {
     detailsRow.appendChild(detailsCell);
     selectedRow.after(detailsRow);
 
-    // BOTTOM SECTION: full student details
     const container = $("staffDetails");
     container.innerHTML = "";
 
@@ -412,7 +404,6 @@ async function loadStudentDetails(id) {
     container.appendChild(heading);
     container.appendChild(login);
 
-    // Helper to display a rating section
     function showRatings(title, ratings, personField) {
       const section = document.createElement("div");
 
@@ -486,11 +477,8 @@ async function loadStudentDetails(id) {
 }
 
 
-
-// ---------- لوحة Top students ----------
 let lbState = { window: null, ranking: [] };
 
-// بترسم القائمة: الاسم على اليسار، والمتوسط على اليمين
 function renderLeaderboardList(list, entries, { showAverages = true, topN = Infinity } = {}) {
   list.innerHTML = "";
   if (!entries.length) {
@@ -525,7 +513,6 @@ function renderLeaderboardList(list, entries, { showAverages = true, topN = Infi
   });
 }
 
-// عند الطالب: بتبين بس إذا الستاف شاركها
 async function loadStudentLeaderboard() {
   try {
     const board = await api("/leaderboard");
@@ -543,7 +530,6 @@ async function loadStudentLeaderboard() {
   }
 }
 
-// عند الستاف: الترتيب الكامل + إعدادات المشاركة
 function renderStaffLeaderboard() {
   const w = lbState.window;
   if (!w) return;
@@ -621,8 +607,7 @@ $("lbWindowSelect").addEventListener("change", (e) => loadStaffLeaderboard(e.tar
 $("lbShareBtn").addEventListener("click", () => saveLeaderboard(true));
 $("lbStopBtn").addEventListener("click", () => saveLeaderboard(false));
 
-// ---------- تحميل الـ CSV ----------
-// الرابط العادي ما بيبعت الـ token، فبنجيب الملف بـ fetch وبعدين بنحمّله
+// fetch عشان نبعت الـ token
 $("exportLink").addEventListener("click", async (event) => {
   event.preventDefault();
   try {

@@ -1,4 +1,3 @@
-// صفحة الغش للستاف: عرض الحالات، تأكيدها، رفضها
 const express = require("express");
 const db = require("../db");
 const { requireLogin, requireStaff } = require("../middleware/auth");
@@ -18,7 +17,6 @@ const TITLES = {
   MALICIOUS_SERIOUS: "Malicious serious vote",
 };
 
-// الفترة: اللي طلبها الستاف، وإلا المفتوحة، وإلا آخر وحدة
 async function pickWindowId(windowId) {
   if (windowId) return windowId;
   const r = await db.query(
@@ -28,8 +26,7 @@ async function pickWindowId(windowId) {
   return r.rows[0] ? r.rows[0].id : null;
 }
 
-// GET /api/staff/abuse?status=OPEN&windowId=...
-// بيشغّل الفحص أول، وبعدين بيرجّع كل الحالات
+// بنشغّل الفحص قبل ما نرجّع الحالات
 router.get("/", onlyStaff, async (req, res) => {
   const windowId = await pickWindowId(req.query.windowId);
   if (!windowId) return res.json([]);
@@ -57,7 +54,6 @@ router.get("/", onlyStaff, async (req, res) => {
   res.json(r.rows.map((c) => ({ ...c, title: TITLES[c.type] })));
 });
 
-// GET /api/staff/abuse/:id → حالة وحدة مع تفاصيل التقييمات
 router.get("/:id", onlyStaff, async (req, res) => {
   const c = await db.query(`SELECT * FROM abuse_cases WHERE id::text = $1`, [req.params.id]);
   if (c.rows.length === 0) return res.status(404).json({ error: "Case not found" });
@@ -73,8 +69,6 @@ router.get("/:id", onlyStaff, async (req, res) => {
   res.json({ ...c.rows[0], title: TITLES[c.rows[0].type], ratings: ratings.rows });
 });
 
-// POST /api/staff/abuse/:id/confirm  body: { invalidateRatings: true }
-// تأكيد إنها غش، ومع خيار إلغاء التقييمات المتورطة
 router.post("/:id/confirm", onlyStaff, async (req, res) => {
   const c = await db.query(
     `UPDATE abuse_cases SET status = 'CONFIRMED', reviewed_by = $2, reviewed_at = now()
@@ -100,7 +94,6 @@ router.post("/:id/confirm", onlyStaff, async (req, res) => {
   res.json({ status: "CONFIRMED", invalidated });
 });
 
-// POST /api/staff/abuse/:id/dismiss → مش غش
 router.post("/:id/dismiss", onlyStaff, async (req, res) => {
   const c = await db.query(
     `UPDATE abuse_cases SET status = 'DISMISSED', reviewed_by = $2, reviewed_at = now()

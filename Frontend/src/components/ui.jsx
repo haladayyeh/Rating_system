@@ -65,7 +65,6 @@ export function Empty({ icon = "question", title, children }) {
   );
 }
 
-// "← Back" link shown above a page title
 export function BackLink({ to = "/", children = "Back to home" }) {
   return (
     <Link to={to} className="back-link">

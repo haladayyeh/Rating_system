@@ -27,8 +27,7 @@ export default function Layout() {
 
   useEffect(() => setOpen(false), [location.pathname]);
 
-  // Students only have two things to do (rate, see the leaderboard), so instead of a
-  // sidebar they get a slim top bar: logo → home, and who's signed in + log out.
+  // students get a top bar instead of the sidebar
   if (!isStaff) {
     return (
       <div className="student-shell">

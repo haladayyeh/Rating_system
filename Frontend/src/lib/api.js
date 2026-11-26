@@ -1,4 +1,3 @@
-// Small fetch wrapper: adds the token, parses JSON, and turns errors into readable messages.
 const BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "") + "/api";
 const TOKEN_KEY = "rank_token";
 
@@ -75,7 +74,6 @@ function formatSeconds(s) {
   return `${Math.ceil(s / 60)} min`;
 }
 
-// Downloads a file from an authenticated endpoint (e.g. the CSV export)
 export async function download(path, filename) {
   const res = await api(path, { raw: true });
   const blob = await res.blob();

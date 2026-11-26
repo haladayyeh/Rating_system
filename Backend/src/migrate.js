@@ -1,11 +1,10 @@
-// تحديثات على الداتابيس بتنعمل لحالها لما السيرفر يشتغل
-// IF NOT EXISTS يعني: إذا العمود موجود أصلاً، ما بيعمل إشي (آمن تشغيله كل مرة)
+// بتشتغل كل ما يقوم السيرفر، فكلها IF NOT EXISTS
 const fs = require("fs");
 const path = require("path");
 const db = require("./db");
 
 async function migrate() {
-  // 1) داتابيس جديدة فاضية؟ بنعمل كل الجداول من db/schema.sql
+  // داتابيس فاضية
   const exists = await db.query(`SELECT to_regclass('public.users') AS t`);
   if (!exists.rows[0].t) {
     console.log("📦 Empty database, creating tables from db/schema.sql");
@@ -23,7 +22,6 @@ async function migrate() {
     }
   }
 
-  // 2) إعدادات لوحة "Top students" لكل فترة تصويت
   await db.query(`
     ALTER TABLE voting_windows
       ADD COLUMN IF NOT EXISTS leaderboard_shared        BOOLEAN NOT NULL DEFAULT false,
@@ -33,7 +31,6 @@ async function migrate() {
       ADD COLUMN IF NOT EXISTS leaderboard_shared_at     TIMESTAMPTZ
   `);
 
-  // 3) شارة اللقب: كل مستخدم بيقدر يحط لقب قصير + أيقونة بكسل جنب اسمه
   await db.query(`
     ALTER TABLE users
       ADD COLUMN IF NOT EXISTS nickname      TEXT,

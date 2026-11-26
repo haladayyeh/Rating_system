@@ -1,11 +1,5 @@
-// =====================================================
-// كشف الغش (Abuse detection)
-// كل "detector" بيدوّر على نوع واحد من الغش، وبيرجّع "حالات" (cases)
-// كل حالة فيها: النوع، الخطورة، جملة بلغة بسيطة، الطلاب، والتقييمات
-// =====================================================
 const db = require("../db");
 
-// الأرقام اللي بتحدد شو "غريب". بتقدروا تغيروها بسهولة من هون
 const RULES = {
   BULK_COUNT: 4,               // 4 تقييمات أو أكثر على نفس الطالب...
   BULK_MINUTES: 10,            // ...خلال 10 دقائق
@@ -28,7 +22,6 @@ const RULES = {
 const minutes = (a, b) => Math.abs(new Date(a) - new Date(b)) / 60000;
 const fmtMin = (m) => (m < 1 ? "less than a minute" : `${Math.round(m)} minute${Math.round(m) === 1 ? "" : "s"}`);
 
-// بنجيب كل البيانات اللي بنحتاجها لفترة تصويت وحدة
 async function loadData(windowId) {
   const ratings = (await db.query(
     `SELECT r.id, r.rater_id, r.ratee_id, r.stars, r.explanation, r.created_at,
@@ -56,7 +49,6 @@ async function loadData(windowId) {
   return { ratings, attempts, name };
 }
 
-// دالة مساعدة: بتجمّع عناصر حسب مفتاح
 function groupBy(list, keyFn) {
   const map = new Map();
   for (const item of list) {
@@ -67,7 +59,7 @@ function groupBy(list, keyFn) {
   return map;
 }
 
-// دالة مساعدة: أكبر مجموعة عناصر صارت خلال X دقائق (sliding window)
+// sliding window
 function densestBurst(items, maxMinutes) {
   let best = [];
   let start = 0;
@@ -78,7 +70,7 @@ function densestBurst(items, maxMinutes) {
   return best;
 }
 
-// ---------- 1) Bulk votes: كثير تقييمات على نفس الطالب بوقت قصير ----------
+// bulk votes
 function detectBulk({ ratings, name }) {
   const cases = [];
   for (const [rateeId, list] of groupBy(ratings, (r) => r.ratee_id)) {
@@ -98,7 +90,7 @@ function detectBulk({ ratings, name }) {
   return cases;
 }
 
-// ---------- 2) Repeated votes: نفس الطالب بيحاول يقيّم نفس الشخص مرة ورا مرة ----------
+// repeated votes
 function detectRepeated({ attempts, ratings, name }) {
   const cases = [];
   const repeats = attempts.filter((a) => a.result === "ALREADY_RATED");
@@ -119,7 +111,7 @@ function detectRepeated({ attempts, ratings, name }) {
   return cases;
 }
 
-// ---------- 3) Group voting: مجموعة أعطوا نفس التقييم بالضبط لنفس الشخص ----------
+// group voting
 function detectGroup({ ratings, name }) {
   const cases = [];
   const groups = groupBy(ratings, (r) => `${r.ratee_id}|${r.stars}|${r.labels.join(",")}`);
@@ -141,7 +133,7 @@ function detectGroup({ ratings, name }) {
   return cases;
 }
 
-// ---------- 4) Pair voting / revenge: اثنين قيّموا بعض ----------
+// pair voting / revenge
 function detectPairs({ ratings, name }) {
   const cases = [];
   const byPair = new Map();
@@ -160,7 +152,7 @@ function detectPairs({ ratings, name }) {
     const A = name[first.rater_id];
     const B = name[second.rater_id];
 
-    // انتقام: الأول أعطى تقييم سيء، والثاني ردّ بتقييم سيء
+    // انتقام
     if (first.stars <= 2 && second.stars === 1) {
       cases.push({
         type: "REVENGE",
@@ -171,7 +163,7 @@ function detectPairs({ ratings, name }) {
         key: `REVENGE:${pairKey}`,
       });
     }
-    // تبادل: اثنين أعطوا بعض 3 نجوم بسرعة
+    // تبادل
     else if (first.stars === 3 && second.stars === 3 && gap <= RULES.PAIR_HIGH_MINUTES) {
       cases.push({
         type: "REVENGE",
@@ -186,9 +178,8 @@ function detectPairs({ ratings, name }) {
   return cases;
 }
 
-// ---------- 5) Friends boosting: مجموعة كلهم أعطوا بعض 3 نجوم ----------
+// friends boosting
 function detectFriends({ ratings, name }) {
-  // بنعمل "شبكة": خط بين أي اثنين أعطوا بعض 3 نجوم
   const high = new Map();
   ratings.filter((r) => r.stars === 3).forEach((r) => high.set(`${r.rater_id}|${r.ratee_id}`, r));
   const neighbors = new Map();
@@ -200,7 +191,7 @@ function detectFriends({ ratings, name }) {
     }
   }
 
-  // بندوّر على أكبر مجموعات كل واحد فيها مربوط بالكل (Bron–Kerbosch)
+  // Bron–Kerbosch
   const cliques = [];
   function search(R, P, X) {
     if (P.size === 0 && X.size === 0) {
@@ -231,7 +222,7 @@ function detectFriends({ ratings, name }) {
   });
 }
 
-// ---------- 6) Too fast or too often: تصويت سريع جداً أو كثير جداً ----------
+// too fast / too often
 function detectTooFast({ ratings, attempts, name }) {
   const cases = [];
   for (const [raterId, list] of groupBy(ratings, (r) => r.rater_id)) {
@@ -264,7 +255,7 @@ function detectTooFast({ ratings, attempts, name }) {
   return cases;
 }
 
-// ---------- 7) Extreme voter: دايماً نجمة وحدة أو دايماً 3 نجوم ----------
+// extreme voter
 function detectExtreme({ ratings, name }) {
   const cases = [];
   for (const [raterId, list] of groupBy(ratings, (r) => r.rater_id)) {
@@ -285,7 +276,7 @@ function detectExtreme({ ratings, name }) {
   return cases;
 }
 
-// ---------- 8) Malicious serious vote: نجمة وحدة مع اتهام خطير مشكوك فيه ----------
+// malicious serious vote
 function detectMaliciousSerious({ ratings, name }) {
   const cases = [];
   const serious = ratings.filter((r) => r.stars === 1 && r.has_serious);
@@ -294,13 +285,13 @@ function detectMaliciousSerious({ ratings, name }) {
     const reasons = [];
     const text = (r.explanation || "").trim();
 
-    // أ) الباقيين شايفينه منيح
+    // الباقيين شايفينه منيح
     const others = ratings.filter((o) => o.ratee_id === r.ratee_id && o.id !== r.id);
     const avg = others.length ? others.reduce((s, o) => s + o.stars, 0) / others.length : null;
     if (others.length >= RULES.SERIOUS_OUTLIER_MIN_OTHERS && avg >= RULES.SERIOUS_OUTLIER_AVG) {
       reasons.push(`${others.length} other students rated ${name[r.ratee_id]} ${avg.toFixed(1)} stars on average`);
     }
-    // ب) السبب ضعيف أو مكرر
+    // سبب ضعيف أو مكرر
     const uniqueChars = new Set(text.toLowerCase().replace(/\s/g, "")).size;
     if (text.length < RULES.SERIOUS_WEAK_TEXT || uniqueChars < 5) {
       reasons.push(`the explanation is very short or meaningless ("${text}")`);
@@ -310,7 +301,7 @@ function detectMaliciousSerious({ ratings, name }) {
     if (copied.length > 0) {
       reasons.push(`the same explanation was copied into ${copied.length + 1} ratings`);
     }
-    // ج) ما حدا ثاني اشتكى
+    // ما حدا تاني اشتكى
     const othersNegative = others.some((o) => o.stars === 1 || o.has_serious);
     if (others.length >= 2 && !othersNegative && reasons.length === 0) {
       reasons.push(`no other student reported any serious issue`);
@@ -335,13 +326,12 @@ const DETECTORS = [
   detectFriends, detectTooFast, detectExtreme, detectMaliciousSerious,
 ];
 
-// بيشغّل كل الـ detectors على فترة وحدة، وبيخزّن النتائج
 async function runDetection(windowId) {
   const data = await loadData(windowId);
   const cases = DETECTORS.flatMap((detect) => detect(data));
 
   for (const c of cases) {
-    // إذا الحالة موجودة قبل، بنحدّث تفاصيلها بس (وبنخلي قرار الستاف زي ما هو)
+    // بنخلي قرار الستاف متل ما هو
     await db.query(
       `INSERT INTO abuse_cases (window_id, type, severity, summary, student_ids, rating_ids, case_key)
        VALUES ($1, $2, $3, $4, $5, $6, $7)
