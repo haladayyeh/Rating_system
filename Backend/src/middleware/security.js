@@ -1,12 +1,8 @@
-// الحماية العامة للسيرفر: حد لعدد الطلبات + headers أمان
-// (مكتوبة بدون مكتبات خارجية)
 
-// ---------- Rate limiter ----------
-// بيعدّ الطلبات لكل "مفتاح" (مثلاً IP) خلال فترة، وإذا زادت عن الحد بيرجّع 429
 function rateLimit({ windowMs, max, message, keyFn }) {
   const hits = new Map(); // key -> { count, resetAt }
 
-  // كل دقيقة بنمسح المفاتيح اللي خلصت فترتها، عشان الذاكرة ما تكبر
+  
   setInterval(() => {
     const now = Date.now();
     for (const [key, entry] of hits) if (entry.resetAt <= now) hits.delete(key);
@@ -34,7 +30,7 @@ function rateLimit({ windowMs, max, message, keyFn }) {
   };
 }
 
-// 10 محاولات login كل 15 دقيقة لنفس الـ IP ونفس الاسم (يمنع تخمين الباسورد)
+
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
@@ -42,7 +38,7 @@ const loginLimiter = rateLimit({
   keyFn: (req) => `${req.ip}:${String((req.body && req.body.login) || "").toLowerCase()}`,
 });
 
-// 20 تقييم بالدقيقة لنفس الشخص (يمنع السكربتات اللي بتبعت مئات التقييمات)
+
 const ratingLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 20,
@@ -50,7 +46,7 @@ const ratingLimiter = rateLimit({
   keyFn: (req) => `${req.ip}:${(req.headers.authorization || "").slice(-24)}`,
 });
 
-// حد عام: 300 طلب بالدقيقة لكل IP على كل الـ API
+
 const apiLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 300,
@@ -69,7 +65,6 @@ function securityHeaders(req, res, next) {
   next();
 }
 
-// ---------- فحص الأسرار قبل ما يشتغل السيرفر ----------
 function checkSecrets() {
   const secret = process.env.JWT_SECRET || "";
   if (secret.length < 16) {
